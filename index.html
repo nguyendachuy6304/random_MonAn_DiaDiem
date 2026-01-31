@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hôm nay ăn gì - đi đâu?</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --bg-color: #f0f2f5;
+            --card-width: 300px;
+            --card-height: 420px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Tránh cuộn trang trên mobile */
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+        }
+
+        /* Khu vực hiển thị lá bài */
+        .card-container {
+            perspective: 1000px;
+            width: var(--card-width);
+            height: var(--card-height);
+            margin-bottom: 30px;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+            border: 4px solid #333;
+            transition: transform 0.6s;
+        }
+
+        .card.red { border-color: #e74c3c; color: #e74c3c; }
+        .card.black { border-color: #2c3e50; color: #2c3e50; }
+
+        /* Số thứ tự 1-36 */
+        .card-number {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2.5rem;
+            font-weight: 900;
+            opacity: 0.2;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Icon chất bài nhỏ ở góc */
+        .suit-corner {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            font-size: 1.5rem;
+        }
+
+        .content-type {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #666;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .content-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin: 0;
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+
+        /* Khu vực nút bấm */
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 25px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+        }
+
+        button:active { transform: scale(0.95); }
+
+        .btn-food { background: linear-gradient(135deg, #4CAF50, #45a049); }
+        .btn-place { background: linear-gradient(135deg, #2196F3, #1976D2); }
+
+        /* Hiệu ứng rung */
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Hôm Nay Đi Đâu, Ăn Gì?</h1>
+
+    <div class="card-container">
+        <div id="card" class="card black">
+            <div class="suit-corner" id="card-suit">♠</div>
+            <div class="card-number" id="card-index">#00</div>
+            
+            <div class="card-content">
+                <div class="content-type" id="result-label">Bấm nút bên dưới</div>
+                <div class="content-value" id="result-text">?</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-food" onclick="drawCard('food')">🍜 Bốc Món Ăn</button>
+        <button class="btn-place" onclick="drawCard('place')">Bốc Địa Điểm</button>
+    </div>
+
+    <script>
+        // Dữ liệu 36 món/địa điểm (Đã sắp xếp để map với số 1-36)
+        const deck = [
+            // 1-9 (Cơ)
+            { id: 1, suit: '♥', food: 'Phở', place: 'Hồ Gươm' },
+            { id: 2, suit: '♥', food: 'Bún bò Huế', place: 'Nhà Thờ Lớn' },
+            { id: 3, suit: '♥', food: 'Bún riêu', place: 'Phố đi bộ Trịnh Công Sơn' },
+            { id: 4, suit: '♥', food: 'Hủ tiếu', place: 'Hồ Tây (đạp vịt)' },
+            { id: 5, suit: '♥', food: 'Miến gà', place: 'Lăng Bác' },
+            { id: 6, suit: '♥', food: 'Cháo sườn', place: 'Văn Miếu' },
+            { id: 7, suit: '♥', food: 'Bánh canh', place: 'Hoàng Thành Thăng Long' },
+            { id: 8, suit: '♥', food: 'Bún mọc', place: 'Cầu Long Biên' },
+            { id: 9, suit: '♥', food: 'Bún thang', place: 'Bãi đá sông Hồng' },
+
+            // 10-18 (Rô)
+            { id: 10, suit: '♦', food: 'Cơm tấm', place: 'Aeon Mall Long Biên' },
+            { id: 11, suit: '♦', food: 'Cơm gà', place: 'Aeon Mall Hà Đông' },
+            { id: 12, suit: '♦', food: 'Cơm sườn', place: 'Lotte Center' },
+            { id: 13, suit: '♦', food: 'Cơm chiên', place: 'Vincom Bà Triệu' },
+            { id: 14, suit: '♦', food: 'Cơm bò lúc lắc', place: 'Royal City' },
+            { id: 15, suit: '♦', food: 'Cơm niêu', place: 'Time City' },
+            { id: 16, suit: '♦', food: 'Cơm cá kho', place: 'Phố sách 19/12' },
+            { id: 17, suit: '♦', food: 'Cơm gà xối mỡ', place: 'Công viên Thống Nhất' },
+            { id: 18, suit: '♦', food: 'Cơm trộn', place: 'Công viên Yên Sở' },
+
+            // 19-27 (Chuồn)
+            { id: 19, suit: '♣', food: 'Bánh mì', place: 'Phố cổ Tạ Hiện' },
+            { id: 20, suit: '♣', food: 'Bánh xèo', place: 'Rạp chiếu phim Quốc Gia' },
+            { id: 21, suit: '♣', food: 'Bánh cuốn', place: 'Bảo tàng Dân tộc học' },
+            { id: 22, suit: '♣', food: 'Bánh khọt', place: 'Bảo tàng Mỹ thuật' },
+            { id: 23, suit: '♣', food: 'Bánh căn', place: 'Nhà hát lớn' },
+            { id: 24, suit: '♣', food: 'Bánh ướt', place: 'Ga Cát Linh - Hà Đông' },
+            { id: 25, suit: '♣', food: 'Bánh bèo', place: 'Làng gốm Bát Tràng' },
+            { id: 26, suit: '♣', food: 'Bánh đúc', place: 'Làng lụa Vạn Phúc' },
+            { id: 27, suit: '♣', food: 'Bánh hỏi', place: 'Thảo Cầm Viên Thủ Lệ' },
+
+            // 28-36 (Bích)
+            { id: 28, suit: '♠', food: 'Bún đậu mắm tôm', place: 'Hồ Trúc Bạch' },
+            { id: 29, suit: '♠', food: 'Bún chả', place: 'Cà phê đường tàu' },
+            { id: 30, suit: '♠', food: 'Nem nướng', place: 'Đường Phan Đình Phùng' },
+            { id: 31, suit: '♠', food: 'Gỏi cuốn', place: 'Chợ Đồng Xuân' },
+            { id: 32, suit: '♠', food: 'Chả giò', place: 'Sân vận động Mỹ Đình' },
+            { id: 33, suit: '♠', food: 'Ốc các loại', place: 'Cầu Nhật Tân' },
+            { id: 34, suit: '♠', food: 'Lẩu Thái', place: 'Mega Grand World' },
+            { id: 35, suit: '♠', food: 'Lẩu bò', place: 'Bảo tàng Phòng không' },
+            { id: 36, suit: '♠', food: 'Lẩu hải sản', place: 'Đài quan sát Landmark 72' },
+        ];
+
+        function drawCard(type) {
+            const cardElement = document.getElementById('card');
+            
+            // Reset animation
+            cardElement.classList.remove('shake');
+            void cardElement.offsetWidth; 
+            cardElement.classList.add('shake');
+
+            // Logic Random
+            const randomIndex = Math.floor(Math.random() * deck.length);
+            const pickedCard = deck[randomIndex];
+
+            setTimeout(() => {
+                // Xử lý màu sắc
+                const isRed = pickedCard.suit === '♥' || pickedCard.suit === '♦';
+                cardElement.className = `card ${isRed ? 'red' : 'black'} shake`;
+
+                // Hiển thị số thứ tự (thêm số 0 nếu < 10)
+                document.getElementById('card-index').innerText = '#' + String(pickedCard.id).padStart(2, '0');
+                
+                // Hiển thị chất bài
+                document.getElementById('card-suit').innerText = pickedCard.suit;
+
+                // Hiển thị nội dung
+                const label = document.getElementById('result-label');
+                const text = document.getElementById('result-text');
+
+                if (type === 'food') {
+                    label.innerText = "Món Ăn Số " + pickedCard.id;
+                    text.innerText = pickedCard.food;
+                } else {
+                    label.innerText = "Địa Điểm Số " + pickedCard.id;
+                    text.innerText = pickedCard.place;
+                }
+            }, 250);
+        }
+    </script>
+</body>
+</html>
